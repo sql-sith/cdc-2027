@@ -72,7 +72,7 @@ type -a tldr
 sudo apt update          # refresh the package catalog first
 sudo apt install -y pipx
 pipx ensurepath          # adds ~/.local/bin to PATH in ~/.bashrc
-exec bash                # reload the shell (or close and reopen the terminal)
+exec bash                # reload the shell (or reopen the terminal) - type it on its own, not in a paste
 pipx install tldr
 type -a tldr             # should show /home/<you>/.local/bin/tldr
 ```
@@ -118,7 +118,7 @@ sudo mv cheat-linux-amd64 /usr/local/bin/cheat
 cd ~
 
 echo 'export EDITOR=nano' >> ~/.bashrc   # cheat opens sheets in $EDITOR
-exec bash
+exec bash                        # type it on its own, not in a paste
 
 cheat                            # first run: answer Y to create a config, Y to download community sheets
 ```
@@ -135,7 +135,7 @@ cheat -d                                 # lists the cheatpaths: community and p
 grep '^editor' ~/.config/cheat/conf.yml  # should say nano; if not, fix it with nano
 ```
 
-**Talking point (1 min):** "We just installed software by downloading a file from the internet and running it with sudo. Two weeks ago we learned apt checks signatures. This download had no signature check. That's a trade-off, so do it only from a project you trust."
+**Talking point (1 min):** "We just installed software by downloading a file from the internet and running it with sudo. In November we learned apt checks signatures. This download had no signature check. That's a trade-off, so do it only from a project you trust."
 
 ### Block 4 - cheat demo and your first personal sheet (0:45-1:00)
 
@@ -179,7 +179,7 @@ Say: "If you `cheat -e` a **community** sheet, like `cheat -e find`, cheat copie
 Demo it:
 
 ```bash
-cheat -e find                # add a line at the top, save, exit
+cheat -e find                # add a note at the top (below any --- header), save, exit
 cheat find                   # shows your copy
 cheat -p community find      # the original is still there
 cheat -l | grep '^find'      # both files are listed
@@ -188,7 +188,7 @@ cheat -l | grep '^find'      # both files are listed
 **How to edit a copied sheet:**
 
 - **Keep the community content.** If you delete it, plain `cheat find` won't show it anymore.
-- **Put your notes at the top** under a marker like `# ---- my notes ----`. Your own lines are the ones you'll want first, and the marker shows later which lines are yours.
+- **Put your notes at the top** under a marker like `# ---- my notes ----`. Your own lines are the ones you'll want first, and the marker shows later which lines are yours. If the sheet starts with a `---` header block, put your notes *below* it. That block has to stay at the very top.
 - **Trim lines you'll never use.** A sheet is most useful when it's short and in your words. You can always see the original with `cheat -p community find`.
 - **Your copy is a snapshot.** If the community sheet gets updated later, your copy won't change. To start over from the newer version, save your notes, delete your copy, and run `cheat -e find` again.
 
@@ -238,6 +238,8 @@ chmod +x filter-files.sh
 - 📌 `chmod +x file` makes a file executable. `./file` runs a program from the current folder.
 
 #### Stage 2 - Ask for a filter and find matching files (7 min)
+
+**Say it out loud here:** "From now on, every stage is: `nano filter-files.sh`, make the change, save, exit, then `./filter-files.sh`." Otherwise beginners paste snippets at the `$` prompt. A pasted `read` waits for input, and a pasted `select` opens a live menu.
 
 Add this below the welcome:
 
@@ -299,7 +301,7 @@ trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
 delimiter='/'
 ```
 
-Change the loop's `echo` to write to the temp file, and add the table after `done`:
+Replace the loop's `echo` line **and the `done` under it** with this. Students who replace only the `echo` line end up with two `done`s and a syntax error:
 
 ```bash
         echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
@@ -328,7 +330,7 @@ Change the loop's `echo` to write to the temp file, and add the table after `don
 
 #### Stage 5 - A sort menu with select (7 min)
 
-Add this after the `read` line, and change `-k2,2n` in the `sort` line to `-k "$sort_key"`:
+Add this after the `filter=` line, and change `-k2,2n` in the `sort` line to `-k "$sort_key"`:
 
 ```bash
 PS3="Enter the number next to your choice: "    # (move this line to the top)
@@ -358,10 +360,10 @@ esac
 
 #### Stage 6 - Run again? (5 min; cut first if short on time)
 
-Wrap everything from `read` to the end of the table in `while true; do ... done`. Inside it, change the temp file handling and add the "run again" menu:
+Wrap everything from `read` **through the `fi`** that ends the if/else in `while true; do ... done`, and indent the inside 4 spaces. (Stopping the wrap at the end of the table, before `else`, is a syntax error.) Inside it, empty the temp file and add the "run again" menu just before the final `done`:
 
 ```bash
-    : > "$tmpfile"    # (before the while-read loop) empty the temp file on each pass
+    : > "$tmpfile"    # (before the while-read loop) empty the temp file so it doesn't grow on each pass
 ```
 
 ```bash
@@ -374,6 +376,7 @@ Wrap everything from `read` to the end of the table in `while true; do ... done`
             *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
         esac
     done
+    echo ""
 ```
 
 - `: > file` empties a file. Without it, the second run would show the first run's files too.
