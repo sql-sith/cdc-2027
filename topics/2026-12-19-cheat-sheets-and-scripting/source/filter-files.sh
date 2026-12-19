@@ -1,9 +1,10 @@
 #!/bin/bash
-# filter-files.sh - show a filtered, sorted list of the files in the current directory.
+# filter-files.sh - show a filtered, sorted list of the files in this folder.
 
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
-delimiter='/'                   # the one printable character a filename can't contain
+# The one printable character a filename can't contain:
+delimiter='/'
 PS3="Enter the number next to your choice: "
 
 echo ""
@@ -20,7 +21,7 @@ while true; do
         if [[ -n "$opt" ]]; then
             break
         fi
-        echo "Invalid choice. Please enter the number shown next to the option you choose."
+        echo "Invalid choice. Please enter one of the numbers shown."
     done
     echo ""
 
@@ -38,12 +39,14 @@ while true; do
             basename=$(basename "$file")
             basename_length=${#basename}
             vowel_count=$(echo "$basename" | grep -io '[aeiou]' | wc -l)
-            echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
+            line="${basename}${delimiter}${basename_length}"
+            line+="${delimiter}${vowel_count}"
+            echo "$line" >> "$tmpfile"
         done
 
         (
-            echo "Filename${delimiter}FilenameLength${delimiter}FilenameVowelCount"
-            echo "--------${delimiter}--------------${delimiter}------------------"
+            echo "Filename${delimiter}Length${delimiter}Vowels"
+            echo "--------${delimiter}------${delimiter}------"
             sort -t "$delimiter" -k "$sort_key" "$tmpfile"
         ) | column -t -s "$delimiter"
     else
@@ -56,7 +59,9 @@ while true; do
         case "$again" in
             "Yes") break ;;
             "No")  exit 0 ;;
-            *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
+            *)
+                echo "Invalid choice. Please enter one of the numbers shown."
+                ;;
         esac
     done
     echo ""

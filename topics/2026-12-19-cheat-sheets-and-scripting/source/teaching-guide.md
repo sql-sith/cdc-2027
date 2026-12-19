@@ -72,7 +72,7 @@ type -a tldr
 sudo apt update          # refresh the package catalog first
 sudo apt install -y pipx
 pipx ensurepath          # adds ~/.local/bin to PATH in ~/.bashrc
-exec bash                # reload the shell (or reopen the terminal) - type it on its own, not in a paste
+exec bash                # reload the shell; type it on its own, not in a paste
 pipx install tldr
 type -a tldr             # should show /home/<you>/.local/bin/tldr
 ```
@@ -108,7 +108,7 @@ Say: "tldr is someone else's cheat sheet. You can't add your own notes to it. **
 `cheat` isn't in Ubuntu's apt repos. It's a single program file from GitHub:
 
 ```bash
-sudo apt install -y git          # cheat uses git to download the community sheets
+sudo apt install -y git          # cheat uses git to get the community sheets
 
 cd /tmp
 wget https://github.com/cheat/cheat/releases/latest/download/cheat-linux-amd64.gz
@@ -120,7 +120,7 @@ cd ~
 echo 'export EDITOR=nano' >> ~/.bashrc   # cheat opens sheets in $EDITOR
 exec bash                        # type it on its own, not in a paste
 
-cheat                            # first run: answer Y to create a config, Y to download community sheets
+cheat                            # first run: answer Y to both prompts
 ```
 
 Expected prompts on the first run (confirm the wording in the pre-class check):
@@ -131,8 +131,10 @@ Expected prompts on the first run (confirm the wording in the pre-class check):
 Then check:
 
 ```bash
-cheat -d                                 # lists the cheatpaths: community and personal
-grep '^editor' ~/.config/cheat/conf.yml  # should say nano; if not, fix it with nano
+# List the cheatpaths (community and personal):
+cheat -d
+# This should say nano. If it doesn't, fix it with nano:
+grep '^editor' ~/.config/cheat/conf.yml
 ```
 
 **Talking point (1 min):** "We just installed software by downloading a file from the internet and running it with sudo. In November we learned apt checks signatures. This download had no signature check. That's a trade-off, so do it only from a project you trust."
@@ -149,7 +151,7 @@ cheat -c find            # -c adds color
 **Your first personal sheet:**
 
 ```bash
-cheat -e cdc             # creates ~/.config/cheat/cheatsheets/personal/cdc and opens nano
+cheat -e cdc             # creates your personal cdc sheet and opens nano
 ```
 
 Have them type this, then save (Ctrl+O, Enter) and exit (Ctrl+X):
@@ -179,7 +181,7 @@ Say: "If you `cheat -e` a **community** sheet, like `cheat -e find`, cheat copie
 Demo it:
 
 ```bash
-cheat -e find                # add a note at the top (below any --- header), save, exit
+cheat -e find                # add a note below any --- header, save, exit
 cheat find                   # shows your copy
 cheat -p community find      # the original is still there
 cheat -l | grep '^find'      # both files are listed
@@ -212,7 +214,7 @@ Say: "Today we're writing a script that asks for a filter string, asks how to so
 mkdir -p ~/filter-lab && cd ~/filter-lab
 touch apple.txt banana.md cherry.sh queue.txt xyz.log Zebra.TXT \
       "my notes.txt" aeiou-aeiou.txt rhythm.txt .hidden-file.txt
-mkdir folder.txt         # a DIRECTORY with a file-like name - should never show up
+mkdir folder.txt         # a DIRECTORY with a file-like name
 nano filter-files.sh
 ```
 
@@ -298,18 +300,21 @@ Add at the **top** (under the shebang):
 ```bash
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
+# The one printable character a filename can't contain:
 delimiter='/'
 ```
 
 Replace the loop's `echo` line **and the `done` under it** with this. Students who replace only the `echo` line end up with two `done`s and a syntax error:
 
 ```bash
-        echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
+        line="${basename}${delimiter}${basename_length}"
+        line+="${delimiter}${vowel_count}"
+        echo "$line" >> "$tmpfile"
     done
 
     (
-        echo "Filename${delimiter}FilenameLength${delimiter}FilenameVowelCount"
-        echo "--------${delimiter}--------------${delimiter}------------------"
+        echo "Filename${delimiter}Length${delimiter}Vowels"
+        echo "--------${delimiter}------${delimiter}------"
         sort -t "$delimiter" -k2,2n "$tmpfile"
     ) | column -t -s "$delimiter"
 ```
@@ -318,15 +323,19 @@ Replace the loop's `echo` line **and the `done` under it** with this. Students w
 - **Why a temp file instead of a variable?** Show this at the prompt:
 
   ```bash
-  count=0; printf 'a\nb\nc\n' | while read -r x; do count=$((count+1)); done; echo $count
+  count=0
+  printf 'a\nb\nc\n' | while read -r x; do count=$((count+1)); done
+  echo $count
   ```
 
   It prints **0**. The part after a `|` runs in a **subshell**, a copy of bash, so changes to variables inside the loop disappear when it ends. A file outlives the subshell.
 - **`sort -t / -k2,2n`** (have the maven explain it): `-t /` splits fields on `/`, and `-k2,2n` sorts on field 2 *only*, as a number. Without `n`, `10` sorts before `9`. *Note:* the original script used `-k 2h`, which means "from field 2 to the end of the line, human-numeric". That works by luck, because number parsing stops at the next `/`. `-k2,2n` says what we mean.
 - `( ... ) | column` groups three commands so one pipe takes all their output, header included.
+- `line+="..."` adds text to the end of a variable. We build the line in two pieces so no line of code is wider than 80 characters, which is the limit in Google's shell style guide.
 - 📌 `sort -t ',' -k2,2n file`: sort a CSV by column 2 as numbers.
 - 📌 `column -t -s ','` lines text up into a table.
 - 📌 `mktemp` makes a safe temp file. `trap '...' EXIT` runs cleanup when the script exits.
+- 📌 `var+="more text"` appends to a variable.
 
 #### Stage 5 - A sort menu with select (7 min)
 
@@ -341,7 +350,7 @@ select opt in "Filename" "Filename Length" "Filename Vowel Count"; do
     if [[ -n "$opt" ]]; then
         break
     fi
-    echo "Invalid choice. Please enter the number shown next to the option you choose."
+    echo "Invalid choice. Please enter one of the numbers shown."
 done
 echo ""
 
@@ -360,10 +369,10 @@ esac
 
 #### Stage 6 - Run again? (5 min; cut first if short on time)
 
-Wrap everything from `read` **through the `fi`** that ends the if/else in `while true; do ... done`, and indent the inside 4 spaces. (Stopping the wrap at the end of the table, before `else`, is a syntax error.) Inside it, empty the temp file and add the "run again" menu just before the final `done`:
+Wrap everything from `read` **through the `fi`** that ends the if/else in `while true; do ... done`, and indent the inside 4 spaces. (Stopping the wrap at the end of the table, before `else`, is a syntax error.) Inside it, empty the temp file just before the `while read` loop, and add the "run again" menu just before the final `done`:
 
 ```bash
-    : > "$tmpfile"    # (before the while-read loop) empty the temp file so it doesn't grow on each pass
+    : > "$tmpfile"    # empty the temp file so it doesn't grow on each pass
 ```
 
 ```bash
@@ -373,7 +382,9 @@ Wrap everything from `read` **through the `fi`** that ends the if/else in `while
         case "$again" in
             "Yes") break ;;
             "No")  exit 0 ;;
-            *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
+            *)
+                echo "Invalid choice. Please enter one of the numbers shown."
+                ;;
         esac
     done
     echo ""
@@ -413,11 +424,12 @@ This version was tested on Ubuntu 24.04 (WSL). It's also saved as `source/filter
 
 ```bash
 #!/bin/bash
-# filter-files.sh - show a filtered, sorted list of the files in the current directory.
+# filter-files.sh - show a filtered, sorted list of the files in this folder.
 
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
-delimiter='/'                   # the one printable character a filename can't contain
+# The one printable character a filename can't contain:
+delimiter='/'
 PS3="Enter the number next to your choice: "
 
 echo ""
@@ -434,7 +446,7 @@ while true; do
         if [[ -n "$opt" ]]; then
             break
         fi
-        echo "Invalid choice. Please enter the number shown next to the option you choose."
+        echo "Invalid choice. Please enter one of the numbers shown."
     done
     echo ""
 
@@ -452,12 +464,14 @@ while true; do
             basename=$(basename "$file")
             basename_length=${#basename}
             vowel_count=$(echo "$basename" | grep -io '[aeiou]' | wc -l)
-            echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
+            line="${basename}${delimiter}${basename_length}"
+            line+="${delimiter}${vowel_count}"
+            echo "$line" >> "$tmpfile"
         done
 
         (
-            echo "Filename${delimiter}FilenameLength${delimiter}FilenameVowelCount"
-            echo "--------${delimiter}--------------${delimiter}------------------"
+            echo "Filename${delimiter}Length${delimiter}Vowels"
+            echo "--------${delimiter}------${delimiter}------"
             sort -t "$delimiter" -k "$sort_key" "$tmpfile"
         ) | column -t -s "$delimiter"
     else
@@ -470,7 +484,9 @@ while true; do
         case "$again" in
             "Yes") break ;;
             "No")  exit 0 ;;
-            *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
+            *)
+                echo "Invalid choice. Please enter one of the numbers shown."
+                ;;
         esac
     done
     echo ""
@@ -488,4 +504,5 @@ done
 | `if/elif` + `fortune` fallback | `case` | `fortune` isn't installed by default. `case` is a good cheat-sheet item. |
 | `rm -f $tmpfile` each pass | `: > "$tmpfile"` + `trap ... EXIT` | Empties the file instead of deleting it, and cleans up when the script exits. |
 | `echo $sort_key "<<<----"`, `echo "$opt"` | removed | Leftover debug output. |
+| Long `echo` lines, `FilenameLength`/`FilenameVowelCount` headers | Line built in two pieces with `+=`, headers `Length`/`Vowels`, shorter error message | Keeps every line within 80 characters (Google shell style guide). |
 | `echo -e "$files"`, `read -p`, `$(basename ${0})` | `echo`, `read -r -p`, `"$0"` | No `-e` needed. `-r` keeps backslashes. Always quote. |

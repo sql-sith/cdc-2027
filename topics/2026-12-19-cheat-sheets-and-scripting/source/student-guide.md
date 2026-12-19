@@ -100,7 +100,7 @@ tldr is someone else's cheat sheet, and you can't add your own notes to it. **ch
 Paste the whole block:
 
 ```bash
-sudo apt install -y git          # cheat uses git to download the community sheets
+sudo apt install -y git          # cheat uses git to get the community sheets
 
 cd /tmp
 wget https://github.com/cheat/cheat/releases/latest/download/cheat-linux-amd64.gz
@@ -130,8 +130,10 @@ cheat
 Now check that it worked. Paste the whole block:
 
 ```bash
-cheat -d                                 # lists the cheatpaths: community and personal
-grep '^editor' ~/.config/cheat/conf.yml  # should say nano
+# List the cheatpaths (community and personal):
+cheat -d
+# This should say nano:
+grep '^editor' ~/.config/cheat/conf.yml
 ```
 
 If the `editor` line doesn't say `nano`, open the file with `nano ~/.config/cheat/conf.yml` and change it.
@@ -226,7 +228,7 @@ Paste the whole block:
 mkdir -p ~/filter-lab && cd ~/filter-lab
 touch apple.txt banana.md cherry.sh queue.txt xyz.log Zebra.TXT \
       "my notes.txt" aeiou-aeiou.txt rhythm.txt .hidden-file.txt
-mkdir folder.txt         # a DIRECTORY with a file-like name - should never show up
+mkdir folder.txt         # a DIRECTORY with a file-like name
 ```
 
 Each test file is there for a reason. `"my notes.txt"` has a space, `rhythm.txt` has 0 vowels, `Zebra.TXT` tests upper case, `.hidden-file.txt` is hidden, and `folder.txt` isn't a file at all.
@@ -330,18 +332,21 @@ Add these lines at the **top**, just under `#!/bin/bash`:
 ```bash
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
+# The one printable character a filename can't contain:
 delimiter='/'
 ```
 
 Inside the loop, replace the `echo` line **and the `done` under it** with this. It has a new `echo` that writes to the temp file, the same `done`, and then the table. (If you keep your old `done` too, you'll have two, and bash will report a syntax error.)
 
 ```bash
-        echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
+        line="${basename}${delimiter}${basename_length}"
+        line+="${delimiter}${vowel_count}"
+        echo "$line" >> "$tmpfile"
     done
 
     (
-        echo "Filename${delimiter}FilenameLength${delimiter}FilenameVowelCount"
-        echo "--------${delimiter}--------------${delimiter}------------------"
+        echo "Filename${delimiter}Length${delimiter}Vowels"
+        echo "--------${delimiter}------${delimiter}------"
         sort -t "$delimiter" -k2,2n "$tmpfile"
     ) | column -t -s "$delimiter"
 ```
@@ -352,15 +357,19 @@ Run it.
 - **Why a temp file instead of a variable?** Paste this at the prompt:
 
   ```bash
-  count=0; printf 'a\nb\nc\n' | while read -r x; do count=$((count+1)); done; echo $count
+  count=0
+  printf 'a\nb\nc\n' | while read -r x; do count=$((count+1)); done
+  echo $count
   ```
 
   It prints **0**! The part after a `|` runs in a **subshell**, which is a copy of bash. Changes to variables inside the loop disappear when the loop ends. A file outlives the subshell.
 - **`sort -t / -k2,2n`:** `-t /` splits each line into fields at `/`. `-k2,2n` sorts on field 2 *only*, as a number. Without the `n`, `10` would sort before `9`.
 - `( ... ) | column` groups three commands so one pipe takes all their output, header included.
+- `line+="..."` adds text to the end of a variable. We build the line in two pieces so no line of code is wider than 80 characters, which is the limit in Google's shell style guide.
 - 📌 `sort -t ',' -k2,2n file` sorts a CSV by column 2 as numbers.
 - 📌 `column -t -s ','` lines text up into a table.
 - 📌 `mktemp` makes a safe temp file. `trap '...' EXIT` runs cleanup when the script exits.
+- 📌 `var+="more text"` appends to a variable.
 
 ### Stage 5 - A sort menu with select
 
@@ -379,7 +388,7 @@ select opt in "Filename" "Filename Length" "Filename Vowel Count"; do
     if [[ -n "$opt" ]]; then
         break
     fi
-    echo "Invalid choice. Please enter the number shown next to the option you choose."
+    echo "Invalid choice. Please enter one of the numbers shown."
 done
 echo ""
 
@@ -417,7 +426,9 @@ At the bottom, just before the final `done`, add the "run again" menu:
         case "$again" in
             "Yes") break ;;
             "No")  exit 0 ;;
-            *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
+            *)
+                echo "Invalid choice. Please enter one of the numbers shown."
+                ;;
         esac
     done
     echo ""
@@ -461,11 +472,12 @@ Run `cheat cdc` and count your 📌 entries. Try for five or more.
 
 ```bash
 #!/bin/bash
-# filter-files.sh - show a filtered, sorted list of the files in the current directory.
+# filter-files.sh - show a filtered, sorted list of the files in this folder.
 
 tmpfile="$(mktemp)"
 trap 'rm -f "$tmpfile"' EXIT    # delete the temp file however the script ends
-delimiter='/'                   # the one printable character a filename can't contain
+# The one printable character a filename can't contain:
+delimiter='/'
 PS3="Enter the number next to your choice: "
 
 echo ""
@@ -482,7 +494,7 @@ while true; do
         if [[ -n "$opt" ]]; then
             break
         fi
-        echo "Invalid choice. Please enter the number shown next to the option you choose."
+        echo "Invalid choice. Please enter one of the numbers shown."
     done
     echo ""
 
@@ -500,12 +512,14 @@ while true; do
             basename=$(basename "$file")
             basename_length=${#basename}
             vowel_count=$(echo "$basename" | grep -io '[aeiou]' | wc -l)
-            echo "${basename}${delimiter}${basename_length}${delimiter}${vowel_count}" >> "$tmpfile"
+            line="${basename}${delimiter}${basename_length}"
+            line+="${delimiter}${vowel_count}"
+            echo "$line" >> "$tmpfile"
         done
 
         (
-            echo "Filename${delimiter}FilenameLength${delimiter}FilenameVowelCount"
-            echo "--------${delimiter}--------------${delimiter}------------------"
+            echo "Filename${delimiter}Length${delimiter}Vowels"
+            echo "--------${delimiter}------${delimiter}------"
             sort -t "$delimiter" -k "$sort_key" "$tmpfile"
         ) | column -t -s "$delimiter"
     else
@@ -518,7 +532,9 @@ while true; do
         case "$again" in
             "Yes") break ;;
             "No")  exit 0 ;;
-            *)     echo "Invalid choice. Please enter the number shown next to the option you choose." ;;
+            *)
+                echo "Invalid choice. Please enter one of the numbers shown."
+                ;;
         esac
     done
     echo ""
