@@ -6,7 +6,7 @@ Dec 19, 2026 · @Chris Leonard
 
 **Assumptions (check these):** 120-minute session, with the first 10 minutes for chat. Each student has their own Ubuntu Desktop 24.04 VM, sudo rights, and internet access through the ISEAGE proxy. Many students skipped the Dec 12 tealdeer homework, so expect a mix of VMs with and without a `tldr` command.
 
-**How this was checked:** The final `filter-files.sh` (Appendix A) was run on Ubuntu 24.04 under WSL. The tldr and cheat install steps come from the projects' docs and were **not** run on an ISEAGE VM. Do the pre-class checklist on one VM before relying on them.
+**How this was checked:** The final `filter-files.sh` (Appendix A) was run on Ubuntu 24.04 under WSL. The cheat download URL and the copy-on-edit behavior in Block 4 were tested there with cheat 5.1.0. The tldr install, cheat's first-run prompts, and anything through the ISEAGE proxy were **not** tested. Do the pre-class checklist on one VM before relying on them.
 
 By the end, a student can:
 
@@ -173,7 +173,27 @@ cheat cdc                # read it back
 cheat -t cdc             # list sheets with the cdc tag
 ```
 
-Say: "If you `cheat -e` a **community** sheet, like `cheat -e tar`, cheat saves *your* copy in the personal folder, and your copy wins from then on. So you can add notes to anyone's sheet. For the rest of today, whenever you see the 📌 pin, add that command to your `cdc` sheet."
+Say: "If you `cheat -e` a **community** sheet, like `cheat -e find`, cheat copies it into your personal folder and opens the copy, with all the community content still in it. From then on `cheat find` shows only *your* copy. So you can add notes to anyone's sheet. For the rest of today, whenever you see the 📌 pin, add that command to your `cdc` sheet."
+
+Demo it:
+
+```bash
+cheat -e find                # add a line at the top, save, exit
+cheat find                   # shows your copy
+cheat -p community find      # the original is still there
+cheat -l | grep '^find'      # both files are listed
+```
+
+**How to edit a copied sheet:**
+
+- **Keep the community content.** If you delete it, plain `cheat find` won't show it anymore.
+- **Put your notes at the top** under a marker like `# ---- my notes ----`. Your own lines are the ones you'll want first, and the marker shows later which lines are yours.
+- **Trim lines you'll never use.** A sheet is most useful when it's short and in your words. You can always see the original with `cheat -p community find`.
+- **Your copy is a snapshot.** If the community sheet gets updated later, your copy won't change. To start over from the newer version, save your notes, delete your copy, and run `cheat -e find` again.
+
+**Stretch alternative:** Leave the community sheets alone and keep all your own notes in separate sheets like `cdc` or `find-notes`. The community sheets stay up to date, and `cheat -s find` searches across all of them.
+
+(Tested with cheat 5.1.0 on Ubuntu 24.04: `-e` on a read-only sheet copies it to the personal path, and the personal copy shadows the community one.)
 
 **Stretch:** Have the maven install **navi** (interactive, fzf-based, with fill-in-the-blank variables) or try tealdeer's custom pages. Have them report back next week on which one they'd use in a competition.
 
