@@ -69,6 +69,7 @@ type -a tldr
 **Step 2 - Install with pipx:**
 
 ```bash
+sudo apt update          # refresh the package catalog first
 sudo apt install -y pipx
 pipx ensurepath          # adds ~/.local/bin to PATH in ~/.bashrc
 exec bash                # reload the shell (or close and reopen the terminal)
